@@ -1,15 +1,15 @@
+import os
 import logging
 from app.db.database import async_session_maker
 from app.models.warden import WardenEvent
 from app.services.hermes.state_adapter import HermesStateAdapter
-from app.core.config import settings
 from app.services.warden.webhook_service import fire_webhook
 
 logger = logging.getLogger(__name__)
 
 async def detect_loops():
     """Deterministic loop detection logic."""
-    hermes_dir = "~/.hermes/"
+    hermes_dir = os.environ.get("HERMES_DIR", os.path.expanduser("~/.hermes"))
     adapter = HermesStateAdapter(hermes_dir)
     
     tasks = await adapter.get_recent_tasks()

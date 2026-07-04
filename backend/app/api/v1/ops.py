@@ -6,29 +6,33 @@ from app.core.config import settings
 
 router = APIRouter()
 
-async def execute_command(cmd: str) -> str:
+async def execute_command(cmd: str, timeout: int = 300) -> str:
     try:
         process = await asyncio.create_subprocess_shell(
             cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
         )
-        stdout, stderr = await process.communicate()
+        try:
+            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+        except asyncio.TimeoutError:
+            process.kill()
+            return f"Command timed out after {timeout}s"
         return (stdout.decode() if stdout else "") + "\n" + (stderr.decode() if stderr else "")
     except Exception as e:
         return str(e)
 
 @router.post("/doctor")
 async def run_doctor():
-    logs = await execute_command("hermes doctor")
+    logs = await execute_command("hermes doctor", timeout=30)
     return {"status": "success", "logs": logs or "Executed hermes doctor."}
 
 @router.post("/audit")
 async def run_audit():
-    logs = await execute_command("hermes audit")
+    logs = await execute_command("hermes audit", timeout=60)
     return {"status": "success", "logs": logs or "Executed hermes audit."}
 
 @router.post("/backup")
 async def run_backup():
-    logs = await execute_command("hermes backup")
+    logs = await execute_command("hermes backup", timeout=300)
     return {"status": "success", "logs": logs or "Executed hermes backup."}
 
 @router.websocket("/ws")

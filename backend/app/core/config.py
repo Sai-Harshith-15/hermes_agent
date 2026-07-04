@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # Fernet symmetric encryption key for the Vault (must be 32 url-safe base64-encoded bytes)
     MASTER_KEY: str = _get_or_create_secret("MASTER_KEY", True)
     
-    ALLOWED_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000"]
+    ALLOWED_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000", "http://localhost:8000"]
 
     @property
     def DATABASE_URL(self) -> str:

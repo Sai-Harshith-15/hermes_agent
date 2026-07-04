@@ -39,4 +39,10 @@ class ModelUsage(SQLModel, table=True):
     latency_ms: int = 0
     status_code: int = 200
     
+    session_id: Optional[str] = None
+    agent_name: Optional[str] = None
+    task_id: Optional[str] = None
+    workflow_id: Optional[str] = None
+    context_tag: Optional[str] = None
+    
     key: ApiKeyPool = Relationship(back_populates="usages")

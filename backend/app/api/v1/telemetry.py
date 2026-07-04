@@ -1,6 +1,7 @@
-from datetime import datetime
-from fastapi import APIRouter, Depends
+from datetime import datetime, timedelta
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import func
 from sqlmodel import select
 
 from app.db.database import get_db
@@ -129,10 +130,100 @@ async def create_or_update_task(task: Tasks, session: AsyncSession = Depends(get
 
 # 7. Analytics GET
 @router.get("/analytics")
-async def get_analytics():
+async def get_analytics(
+    since: str = Query(default=None, description="ISO date or '7d','30d'"),
+    by: str = Query(default="day", description="Group by: day, agent, task, session"),
+    session: AsyncSession = Depends(get_db),
+):
+    if since and since.endswith("d"):
+        days = int(since[:-1])
+        cutoff = datetime.utcnow() - timedelta(days=days)
+    elif since:
+        cutoff = datetime.fromisoformat(since)
+    else:
+        cutoff = datetime.utcnow() - timedelta(days=30)
+
+    if by == "agent":
+        stmt = (
+            select(
+                ModelUsage.agent_name,
+                func.sum(ModelUsage.prompt_tokens).label("prompt_tokens"),
+                func.sum(ModelUsage.completion_tokens).label("completion_tokens"),
+                func.sum(ModelUsage.total_tokens).label("total_tokens"),
+                func.sum(ModelUsage.cost_usd).label("total_cost"),
+                func.count(ModelUsage.id).label("request_count"),
+            )
+            .where(ModelUsage.timestamp >= cutoff)
+            .group_by(ModelUsage.agent_name)
+        )
+    elif by == "task":
+        stmt = (
+            select(
+                ModelUsage.task_id,
+                func.sum(ModelUsage.prompt_tokens).label("prompt_tokens"),
+                func.sum(ModelUsage.completion_tokens).label("completion_tokens"),
+                func.sum(ModelUsage.total_tokens).label("total_tokens"),
+                func.sum(ModelUsage.cost_usd).label("total_cost"),
+                func.count(ModelUsage.id).label("request_count"),
+            )
+            .where(ModelUsage.timestamp >= cutoff)
+            .group_by(ModelUsage.task_id)
+        )
+    elif by == "session":
+        stmt = (
+            select(
+                ModelUsage.session_id,
+                func.sum(ModelUsage.prompt_tokens).label("prompt_tokens"),
+                func.sum(ModelUsage.completion_tokens).label("completion_tokens"),
+                func.sum(ModelUsage.total_tokens).label("total_tokens"),
+                func.sum(ModelUsage.cost_usd).label("total_cost"),
+                func.count(ModelUsage.id).label("request_count"),
+            )
+            .where(ModelUsage.timestamp >= cutoff)
+            .group_by(ModelUsage.session_id)
+        )
+    else:
+        stmt = (
+            select(
+                func.date(ModelUsage.timestamp).label("day"),
+                func.sum(ModelUsage.prompt_tokens).label("prompt_tokens"),
+                func.sum(ModelUsage.completion_tokens).label("completion_tokens"),
+                func.sum(ModelUsage.total_tokens).label("total_tokens"),
+                func.sum(ModelUsage.cost_usd).label("total_cost"),
+                func.count(ModelUsage.id).label("request_count"),
+            )
+            .where(ModelUsage.timestamp >= cutoff)
+            .group_by(func.date(ModelUsage.timestamp))
+        )
+
+    result = await session.execute(stmt)
+    rows = result.all()
+
+    summary_stmt = (
+        select(
+            func.sum(ModelUsage.prompt_tokens).label("prompt_tokens"),
+            func.sum(ModelUsage.completion_tokens).label("completion_tokens"),
+            func.sum(ModelUsage.total_tokens).label("total_tokens"),
+            func.sum(ModelUsage.cost_usd).label("total_cost"),
+            func.count(ModelUsage.id).label("request_count"),
+        )
+        .where(ModelUsage.timestamp >= cutoff)
+    )
+    summary_result = await session.execute(summary_stmt)
+    summary_row = summary_result.one()
+
     return {
         "status": "success",
         "data": {
-            "summary": "Analytics data placeholder"
-        }
+            "grouped_by": by,
+            "since": cutoff.isoformat(),
+            "rows": [dict(row._mapping) for row in rows],
+            "summary": {
+                "prompt_tokens": summary_row.prompt_tokens or 0,
+                "completion_tokens": summary_row.completion_tokens or 0,
+                "total_tokens": summary_row.total_tokens or 0,
+                "total_cost": summary_row.total_cost or 0.0,
+                "request_count": summary_row.request_count or 0,
+            },
+        },
     }

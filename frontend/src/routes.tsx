@@ -24,6 +24,7 @@ import { ModelsScreen } from './features/models/ModelsScreen';
 import { ThemesScreen } from './features/themes/ThemesScreen';
 import { CheckpointsScreen } from './features/misc/CheckpointsScreen';
 import { ShellHooksScreen } from './features/misc/ShellHooksScreen';
+import { UsageScreen } from './features/usage/UsageScreen';
 
 export function AppRoutes() {
   return (
@@ -31,6 +32,7 @@ export function AppRoutes() {
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<DashboardScreen />} />
       <Route path="/analytics" element={<AnalyticsScreen />} />
+      <Route path="/usage" element={<UsageScreen />} />
       <Route path="/native-dashboard" element={<NativeDashboardScreen />} />
       <Route path="/terminal" element={<TerminalScreen />} />
       <Route path="/kanban" element={<KanbanScreen />} />

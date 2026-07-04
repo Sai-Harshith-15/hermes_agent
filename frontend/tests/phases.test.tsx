@@ -148,7 +148,8 @@ describe('Phase 8: WardenScreen', () => {
 describe('Phase 9: ProfilesScreen & SandboxScreen', () => {
   it('renders profiles screen and agent', async () => {
     render(<ProfilesScreen />, { wrapper });
-    expect(await screen.findByText(/test_agent/i)).toBeInTheDocument();
+    const elements = await screen.findAllByText(/test_agent/i);
+    expect(elements.length).toBeGreaterThan(0);
   });
 
   it('renders sandbox file tree', async () => {

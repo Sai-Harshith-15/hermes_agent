@@ -148,6 +148,7 @@ export default function AgentCommandCenter() {
             <NavSection title="System Overview">
               <NavItem id="dashboard" icon={LayoutDashboard} label="Dashboard" current={currentScreen} set={(id) => navigate(`/${id}`)} />
               <NavItem id="analytics" icon={BarChart2} label="Analytics" current={currentScreen} set={(id) => navigate(`/${id}`)} />
+              <NavItem id="usage" icon={Zap} label="Token Usage" current={currentScreen} set={(id) => navigate(`/${id}`)} />
               <NavItem id="native-dashboard" icon={Tv} label="Native Dashboard" current={currentScreen} set={(id) => navigate(`/${id}`)} />
               <NavItem id="terminal" icon={Terminal} label="Hermes TUI" current={currentScreen} set={(id) => navigate(`/${id}`)} />
               <NavItem id="warden" icon={ShieldAlert} label="Warden Overseer" current={currentScreen} set={(id) => navigate(`/${id}`)} />

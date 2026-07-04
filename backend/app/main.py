@@ -1,10 +1,12 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
+from app.core.logging import setup_logging
 from app.db.database import init_db
 from app.websocket_manager import manager
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -37,6 +39,9 @@ from app.api.v1.checkpoints import router as checkpoints_router
 from app.api.v1.hooks import router as hooks_router
 from app.api.v1.curator import router as curator_router
 from app.api.v1.plugins import router as plugins_router
+from app.api.v1.health import router as health_router
+from app.api.v1.usage import router as usage_router
+from app.api.v1.health import CorrelationIdMiddleware
 import mimetypes
 from jose import jwt, JWTError
 from app.services.warden.scheduler import start_scheduler, stop_scheduler
@@ -45,23 +50,29 @@ from app.core.limiter import limiter
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize DB (if needed)
+    setup_logging(
+        level=os.environ.get("LOG_LEVEL", "INFO"),
+        json_output=os.environ.get("LOG_JSON", "false").lower() == "true",
+    )
     await init_db()
-    # Start Warden Scheduler
     start_scheduler()
     yield
-    # Shutdown Warden Scheduler
     stop_scheduler()
 
 app = FastAPI(title=settings.PROJECT_NAME, version="1.0.0", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
+app.add_middleware(CorrelationIdMiddleware)
 
-# CORS configurations - tightening for production
+_origins = settings.ALLOWED_ORIGINS
+_env_origins = os.environ.get("ALLOWED_ORIGINS", "")
+if _env_origins:
+    _origins = [o.strip() for o in _env_origins.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origins=_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -69,6 +80,7 @@ app.add_middleware(
 
 # Include API Routers
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
+app.include_router(health_router, prefix="/api/v1", tags=["health"])
 
 auth_deps = [Depends(get_current_user)]
 app.include_router(telemetry_router, prefix="/api/v1/telemetry", tags=["telemetry"], dependencies=auth_deps)
@@ -93,6 +105,7 @@ app.include_router(checkpoints_router, prefix="/api/v1/ops/checkpoints", tags=["
 app.include_router(hooks_router, prefix="/api/v1/ops/hooks", tags=["hooks"], dependencies=auth_deps)
 app.include_router(curator_router, prefix="/api/v1/skills/curator", tags=["curator"], dependencies=auth_deps)
 app.include_router(plugins_router, prefix="/api/v1/plugins", tags=["plugins"], dependencies=auth_deps)
+app.include_router(usage_router, prefix="/api/v1/telemetry/usage", tags=["usage"], dependencies=auth_deps)
 app.include_router(pty_router, prefix="/api/pty", tags=["pty"])
 # WebSocket Endpoint
 @app.websocket("/ws/telemetry")
