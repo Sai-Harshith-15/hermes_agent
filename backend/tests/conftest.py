@@ -12,6 +12,7 @@ from app.main import app
 from app.db.database import get_db
 from app.core.security import get_password_hash
 from app.models.users import User
+import app.models as _models
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 

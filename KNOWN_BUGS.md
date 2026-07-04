@@ -21,22 +21,22 @@
 | DB2 | No `/healthz`, `/readyz`, `/metrics` | Phase 1 | `api/v1/health.py` implements all three |
 | DB3 | No structured logging, no correlation ID | Phase 1 | `core/logging.py` + `CorrelationIdMiddleware` |
 | N3 | Empty Alembic migration | Phase 1 | `alembic/versions/620770106501_initial_schema.py` fully populated |
+| N8 | No `hermes doctor`/`hermes audit` exit-code guard | This Session | `api/v1/ops.py` |
+| R2 | Vault rotation does not push new key into config | This Session | `api/v1/vault.py` |
+| R3 | `ALLOWED_ORIGINS` static | This Session | `core/config.py` |
+| R4 | No refresh tokens or 2FA | This Session | `core/security.py`, `api/v1/auth.py` |
+| R6 | Key probe missing xAI and Ollama providers | This Session | `services/warden/key_probe.py` |
+| R7 | Healer is "suggest" mode only | This Session | `services/warden/healer.py` |
+| N11 | `NativeDashboardScreen` points at a deleted proxy route | This Session | `features/dashboard/NativeDashboardScreen.tsx` |
 
 ## Open Bugs — Medium (🟠)
 
 | ID | Description | Location | Severity |
 |---|---|---|---|
-| N8 | No `hermes doctor`/`hermes audit` exit-code guard | `api/v1/ops.py` | 🟠 Med |
-| R2 | Vault rotation does not push new key into Hermes' config | `api/v1/vault.py` | 🟠 Med |
-| R3 | `ALLOWED_ORIGINS` static; does not include Cloudflare tunnel origin | `core/config.py` | 🟠 Med |
-| R4 | No refresh tokens or 2FA | `core/security.py`, `api/v1/auth.py` | 🟠 Med |
 | R5 | Frontend has ~50 pre-existing TypeScript `unknown` type errors | Multiple `.tsx` files | 🟠 Med |
 
 ## Open Bugs — Low (🟡)
 
 | ID | Description | Location | Severity |
 |---|---|---|---|
-| N11 | `NativeDashboardScreen` points at a deleted proxy route | `features/dashboard/NativeDashboardScreen.tsx` | 🟡 Low |
 | N12 | `tasks_adapter.get_recent_tasks` may still be referenced after adapter removal | Various | 🟡 Low |
-| R6 | Key probe missing xAI and Ollama providers | `services/warden/key_probe.py` | 🟡 Low |
-| R7 | Healer is "suggest" mode only; no autonomy level gate | `services/warden/healer.py` | 🟡 Low |

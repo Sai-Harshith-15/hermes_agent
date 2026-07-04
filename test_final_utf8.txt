@@ -1,0 +1,13 @@
+﻿python : Hermes binary not found in PATH and 'python -m hermes' is unavailable. Control adapter will operate in QUEUED 
+mode ù intents are accepted but not executed. Install the hermes package to enable live agent control.
+At line:1 char:1
++ python -m pytest backend/tests/test_ops.py backend/tests/test_health. ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Hermes binary n... agent control.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ImportError while loading conftest 'D:\GitRepo\hermes_agent\backend\tests\conftest.py'.
+backend\tests\conftest.py:34: in <module>
+    app.dependency_overrides[get_db] = override_get_db
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'app' has no attribute 'dependency_overrides'

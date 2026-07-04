@@ -12,6 +12,7 @@ from app.api.deps import get_current_user
 from fastapi import Request, Response
 from app.core.limiter import limiter
 from app.core.config import settings
+import pyotp
 
 router = APIRouter()
 
@@ -47,6 +48,22 @@ async def login(request: Request, response: Response, form_data: OAuth2PasswordR
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if user.totp_secret:
+        totp_code = request.headers.get("X-TOTP-Code")
+        if not totp_code:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="2FA required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        totp = pyotp.TOTP(user.totp_secret)
+        if not totp.verify(totp_code):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid 2FA code",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
     
     access_token = create_access_token(
         data={"sub": user.username},
@@ -103,5 +120,27 @@ async def logout(response: Response):
 async def read_users_me(current_user: User = Depends(get_current_user)):
     return {
         "username": current_user.username,
-        "role": current_user.role
+        "role": current_user.role,
+        "totp_enabled": bool(current_user.totp_secret)
     }
+
+class Verify2FARequest(BaseModel):
+    totp_secret: str
+    code: str
+
+@router.post("/setup-2fa")
+async def setup_2fa(current_user: User = Depends(get_current_user)):
+    secret = pyotp.random_base32()
+    uri = pyotp.totp.TOTP(secret).provisioning_uri(name=current_user.username, issuer_name="Hermes")
+    return {"totp_secret": secret, "uri": uri}
+
+@router.post("/verify-2fa")
+async def verify_2fa(req: Verify2FARequest, current_user: User = Depends(get_current_user), session: AsyncSession = Depends(get_db)):
+    totp = pyotp.TOTP(req.totp_secret)
+    if not totp.verify(req.code):
+        raise HTTPException(status_code=400, detail="Invalid 2FA code")
+    
+    current_user.totp_secret = req.totp_secret
+    session.add(current_user)
+    await session.commit()
+    return {"status": "success", "message": "2FA enabled successfully"}

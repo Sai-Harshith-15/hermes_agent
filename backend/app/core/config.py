@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import os
 import secrets
+import json
 from typing import Optional
 
 def _get_or_create_secret(env_var_name: str, is_fernet: bool = False) -> str:
@@ -37,7 +38,7 @@ class Settings(BaseSettings):
     # Fernet symmetric encryption key for the Vault (must be 32 url-safe base64-encoded bytes)
     MASTER_KEY: str = _get_or_create_secret("MASTER_KEY", True)
     
-    ALLOWED_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000", "http://localhost:8000"]
+    ALLOWED_ORIGINS: list[str] = json.loads(os.environ.get("ALLOWED_ORIGINS", '["http://localhost:5173", "http://localhost:3000", "http://localhost:8000"]'))
 
     @property
     def DATABASE_URL(self) -> str:
