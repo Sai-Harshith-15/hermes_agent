@@ -3,7 +3,7 @@ uvicorn>=0.30.0
 sqlmodel>=0.0.19
 pydantic-settings>=2.3.0
 websockets>=12.0
-alembic>=1.13.1
+alembic>=1.18.5
 passlib>=1.7.4
 bcrypt==3.2.2
 python-jose[cryptography]>=3.3.0
