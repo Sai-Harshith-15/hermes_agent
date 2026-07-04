@@ -24,6 +24,16 @@ async def probe_key(key: ApiKeyPool) -> dict:
                 res = await client.get("https://api.groq.com/openai/v1/models", headers={"Authorization": f"Bearer {real_key}"})
             elif key.provider.lower() == "google":
                 res = await client.get(f"https://generativelanguage.googleapis.com/v1beta/models?key={real_key}")
+            elif key.provider.lower() == "xai":
+                res = await client.get("https://api.x.ai/v1/models", headers={"Authorization": f"Bearer {real_key}"})
+            elif key.provider.lower() == "ollama":
+                try:
+                    res = await client.get("http://localhost:11434/api/tags")
+                    if res.status_code == 200:
+                        return {"status": "ok", "severity": "INFO", "reasoning": "200 OK - Probe successful"}
+                    return {"status": "error", "severity": "WARNING", "reasoning": f"Ollama returned {res.status_code}"}
+                except Exception as e:
+                    return {"status": "error", "severity": "WARNING", "reasoning": f"Ollama unreachable: {str(e)}"}
             else:
                 return {"status": "ok", "severity": "INFO", "reasoning": "Unsupported provider probe"}
                 

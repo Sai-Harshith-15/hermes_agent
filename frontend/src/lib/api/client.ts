@@ -68,6 +68,31 @@ export async function fetchApi<T = unknown>(endpoint: string, options: RequestIn
   });
   
   if (response.status === 401 && window.location.pathname !== '/') {
+    try {
+      const refreshResp = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+      if (refreshResp.ok) {
+        const data = await refreshResp.json();
+        localStorage.setItem('token', data.access_token);
+        
+        // Retry original request
+        headers['Authorization'] = `Bearer ${data.access_token}`;
+        const retryResponse = await fetch(`${API_BASE_URL}${endpoint}`, {
+          ...options,
+          headers,
+          credentials: options.credentials || 'include'
+        });
+        if (!retryResponse.ok) {
+          throw new Error(`API error: ${retryResponse.statusText}`);
+        }
+        return retryResponse.json() as Promise<T>;
+      }
+    } catch (e) {
+      // Failed to refresh, proceed to logout
+    }
+    
     localStorage.removeItem('token');
     window.location.href = '/';
     throw new Error('Session expired');

@@ -70,12 +70,20 @@ _env_origins = os.environ.get("ALLOWED_ORIGINS", "")
 if _env_origins:
     _origins = [o.strip() for o in _env_origins.split(",") if o.strip()]
 
+cors_kwargs = {
+    "allow_credentials": True,
+    "allow_methods": ["*"],
+    "allow_headers": ["*"],
+}
+
+if "*" in _origins or _env_origins.strip() == "*":
+    cors_kwargs["allow_origin_regex"] = ".*"
+else:
+    cors_kwargs["allow_origins"] = _origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    **cors_kwargs
 )
 
 # Include API Routers

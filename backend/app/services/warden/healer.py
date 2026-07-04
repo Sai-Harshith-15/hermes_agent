@@ -16,6 +16,12 @@ async def apply_healing_action(event_id: int, action: str):
         if not event:
             return {"status": "error", "reason": "Event not found"}
             
+        import os
+        autonomy_level = os.environ.get("HEALER_AUTONOMY_LEVEL", "suggest").lower()
+        if autonomy_level not in ["auto", "enforce"]:
+            logger.info(f"Autonomy level is {autonomy_level}. Suggesting only: {action}")
+            return {"status": "success", "action": f"Suggested (Gate: {autonomy_level}): {action}"}
+            
         if action == "Suggested Key Rotation" and event.key_ref:
             key = await session.get(ApiKeyPool, event.key_ref)
             if key:

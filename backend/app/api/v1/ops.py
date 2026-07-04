@@ -6,7 +6,7 @@ from app.core.config import settings
 
 router = APIRouter()
 
-async def execute_command(cmd: str, timeout: int = 300) -> str:
+async def execute_command(cmd: str, timeout: int = 300) -> tuple[int, str]:
     try:
         process = await asyncio.create_subprocess_shell(
             cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
@@ -15,25 +15,26 @@ async def execute_command(cmd: str, timeout: int = 300) -> str:
             stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
         except asyncio.TimeoutError:
             process.kill()
-            return f"Command timed out after {timeout}s"
-        return (stdout.decode() if stdout else "") + "\n" + (stderr.decode() if stderr else "")
+            return -1, f"Command timed out after {timeout}s"
+        out = (stdout.decode() if stdout else "") + "\n" + (stderr.decode() if stderr else "")
+        return process.returncode or 0, out
     except Exception as e:
-        return str(e)
+        return -1, str(e)
 
 @router.post("/doctor")
 async def run_doctor():
-    logs = await execute_command("hermes doctor", timeout=30)
-    return {"status": "success", "logs": logs or "Executed hermes doctor."}
+    code, logs = await execute_command("hermes doctor", timeout=30)
+    return {"status": "success" if code == 0 else "error", "logs": logs or "Executed hermes doctor."}
 
 @router.post("/audit")
 async def run_audit():
-    logs = await execute_command("hermes audit", timeout=60)
-    return {"status": "success", "logs": logs or "Executed hermes audit."}
+    code, logs = await execute_command("hermes audit", timeout=60)
+    return {"status": "success" if code == 0 else "error", "logs": logs or "Executed hermes audit."}
 
 @router.post("/backup")
 async def run_backup():
-    logs = await execute_command("hermes backup", timeout=300)
-    return {"status": "success", "logs": logs or "Executed hermes backup."}
+    code, logs = await execute_command("hermes backup", timeout=300)
+    return {"status": "success" if code == 0 else "error", "logs": logs or "Executed hermes backup."}
 
 @router.websocket("/ws")
 async def ops_websocket(websocket: WebSocket, op: str):

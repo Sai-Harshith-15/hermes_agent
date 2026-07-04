@@ -11,6 +11,10 @@ from app.api.deps import get_current_user
 from app.core.vault import encrypt_secret, decrypt_secret, mask_secret
 from app.core.rbac import RequireRole
 import secrets
+import io
+from ruamel.yaml import YAML
+from dotenv import set_key
+from app.services.hermes.config_adapter import HermesConfigAdapter
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +64,48 @@ async def add_vault_key(
         await session.commit()
         await session.refresh(new_key)
         
+        await sync_provider_to_config(req.provider, session)
+        
         return {"status": "success", "key_id": str(new_key.id)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+async def sync_provider_to_config(provider: str, session: AsyncSession):
+    result = await session.execute(select(ApiKeyPool).where(ApiKeyPool.provider == provider).order_by(ApiKeyPool.id))
+    db_keys_for_provider = result.scalars().all()
+    
+    adapter = HermesConfigAdapter()
+    raw_config = adapter.get_raw_config()
+    ryaml = YAML()
+    ryaml.preserve_quotes = True
+    data = ryaml.load(raw_config) if raw_config else {"llm": {"providers": []}}
+    
+    providers = data.setdefault("llm", {}).setdefault("providers", [])
+    provider_config = next((p for p in providers if p.get("provider", "").lower() == provider.lower()), None)
+    if not provider_config:
+        provider_config = {"provider": provider, "api_keys": []}
+        providers.append(provider_config)
+        
+    api_keys = []
+    env_path = adapter.hermes_dir / ".env"
+    if not env_path.exists():
+        env_path.touch()
+        
+    for i, k in enumerate(db_keys_for_provider):
+        env_var_name = f"{provider.upper()}_API_KEY" + (f"_{i}" if i > 0 else "")
+        api_keys.append({"key": f"${{{env_var_name}}}"})
+        
+        try:
+            raw_key = decrypt_secret(k.encrypted_secret)
+            set_key(str(env_path), env_var_name, raw_key)
+        except Exception as e:
+            logger.error(f"Failed to decrypt key for sync: {e}")
+            
+    provider_config["api_keys"] = api_keys
+    
+    buf = io.StringIO()
+    ryaml.dump(data, buf)
+    adapter.update_raw_config(buf.getvalue())
 
 class VaultRevealRequest(BaseModel):
     key_id: str
@@ -112,13 +155,14 @@ async def rotate_vault_key(
     if not db_key:
         raise HTTPException(status_code=404, detail="Key not found")
         
-    # Use the new key provided by the user
     new_raw = req.new_key
     db_key.encrypted_secret = encrypt_secret(new_raw)
     db_key.api_key_masked = mask_secret(new_raw)
     db_key.status = "Active"
     session.add(db_key)
     await session.commit()
+    
+    await sync_provider_to_config(db_key.provider, session)
     
     return {"status": "success", "message": "Key rotated successfully"}
 
