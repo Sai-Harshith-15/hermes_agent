@@ -11,27 +11,32 @@ import '@xterm/xterm/css/xterm.css';
 
 const Editor = React.lazy(() => import('@monaco-editor/react'));
 
+interface SandboxFile {
+  path: string;
+  is_dir: boolean;
+  name?: string;
+}
+
 export function SandboxScreen() {
-  const { logs } = useSettingsStore();
+  const { logs: _logs } = useSettingsStore();
   const [chatInput, setChatInput] = useState('');
-  const logEndRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<XTerminal | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const [terminalError, setTerminalError] = useState<string | null>(null);
-  
+
   const [currentPath, setCurrentPath] = useState('');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileContent, setFileContent] = useState('');
 
-  const { data: files = [], refetch: refetchFiles, isError } = useQuery({
+  const { data: files = [], refetch: refetchFiles, isError } = useQuery<SandboxFile[]>({
     queryKey: ['sandbox_files', currentPath],
     queryFn: () => sandboxApi.listFiles(currentPath)
   });
 
   const loadFileMutation = useMutation({
     mutationFn: (path: string) => sandboxApi.readFile(path),
-    onSuccess: (data) => {
+    onSuccess: (data: { content: string }) => {
       setFileContent(data.content);
     }
   });
@@ -163,7 +168,7 @@ export function SandboxScreen() {
                   <span>..</span>
                 </div>
               )}
-              {files.map((file: any) => (
+              {files.map((file: SandboxFile) => (
                 <div 
                   key={file.path}
                   className={`flex items-center space-x-2 p-1.5 hover:bg-gray-800 rounded cursor-pointer ${selectedFile === file.path ? 'bg-gray-800 text-emerald-400' : ''}`}

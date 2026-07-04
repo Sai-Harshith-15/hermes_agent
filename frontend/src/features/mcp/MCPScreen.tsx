@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Plus } from 'lucide-react';
 import { mcpApi } from '../../lib/api/mcp_api';
+import type { MCPServer } from '../../types';
 
 export function MCPScreen() {
-  const [mcps, setMcps] = useState<any[]>([]);
+  const [mcps, setMcps] = useState<MCPServer[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [newMcp, setNewMcp] = useState({ name: '', type: 'stdio', command_or_url: '' });
 
@@ -32,7 +33,7 @@ export function MCPScreen() {
     }
   };
 
-  const handlePing = async (mcp: any) => {
+  const handlePing = async (mcp: MCPServer) => {
     try {
       const data = await mcpApi.testServer({ type: mcp.type, command_or_url: mcp.command_or_url });
       alert(`Ping ${data.status}: ${data.message}`);

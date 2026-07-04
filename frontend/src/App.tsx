@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Activity, LayoutDashboard, Terminal, Kanban, Key, Bot, 
-  Network, Database, Globe, Settings, LogOut,
-  ChevronRight, BarChart2,
+import {
+  Activity, LayoutDashboard, Terminal, Kanban, Key, Bot,
+  Database, Globe, Settings, LogOut,
+  BarChart2,
   Tv, Link, Shield, Puzzle, Zap, Box, History, MessageCircle,
   ShieldAlert
 } from 'lucide-react';
@@ -14,7 +14,7 @@ import { WS_BASE_URL, fetchDashboardState } from './lib/api/client';
 import { useSettingsStore } from './store/settingsStore';
 import { AppRoutes } from './routes';
 import { PluginLoader } from './features/misc/PluginLoader';
-import { login as apiLogin, fetchMe } from './lib/api/auth';
+import { fetchMe } from './lib/api/auth';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { NavSection } from './components/layout/NavSection';
 import { NavItem } from './components/layout/NavItem';

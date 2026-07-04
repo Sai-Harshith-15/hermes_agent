@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { fetchApi } from '../../lib/api/client';
+import type { PluginManifest } from '../../types';
 
 export function PluginLoader() {
   useEffect(() => {
     const loadPlugins = async () => {
       try {
-        const manifests = await fetchApi('/plugins/manifests');
-        
-        manifests.forEach((manifest: any) => {
+        const manifests = await fetchApi<PluginManifest[]>('/plugins/manifests');
+
+        manifests.forEach((manifest: PluginManifest & { entry_path?: string }) => {
           if (manifest.entry_path) {
             console.log(`[PluginLoader] Mounting plugin: ${manifest.name}`);
             const script = document.createElement('script');

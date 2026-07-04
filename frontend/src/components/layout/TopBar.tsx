@@ -1,6 +1,4 @@
-import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 export function TopBar({ currentScreen, wsConnected }: { currentScreen: string, wsConnected: boolean }) {
   return (

@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Bot, 
+import { useState, useEffect } from 'react';
+import {
+  Bot,
   Plus
 } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { skillsApi } from '../../lib/api/skills_api';
+import type { Skill } from '../../types';
 
 export function SkillsScreen() {
-  const { data: skills = [], isLoading } = useQuery({
+  const { data: skills = [], isLoading } = useQuery<Skill[]>({
     queryKey: ['skills'],
     queryFn: skillsApi.getSkills
   });
@@ -16,7 +17,7 @@ export function SkillsScreen() {
 
   const loadCuratorStatus = async () => {
     try {
-      const data = await skillsApi.getCuratorStatus();
+      const data: { status: string } = await skillsApi.getCuratorStatus();
       setCuratorStatus(data.status);
     } catch(err) {}
   };
@@ -55,8 +56,8 @@ export function SkillsScreen() {
     try {
       await skillsApi.toggleCurator(action as 'pause' | 'resume');
       await loadCuratorStatus();
-    } catch(err: any) {
-      alert(`Failed to toggle curator: ${err.message}`);
+    } catch(err: unknown) {
+      alert(`Failed to toggle curator: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -73,8 +74,8 @@ export function SkillsScreen() {
     await skillsApi.updateAll();
   };
 
-  const toggleSkill = async (skillId: string, enabled: boolean) => {
-    await skillsApi.toggleSkill(skillId, !enabled);
+  const toggleSkill = async (skillId: string, enabled: boolean | undefined) => {
+    await skillsApi.toggleSkill(skillId, !(enabled ?? true));
     queryClient.invalidateQueries({ queryKey: ['skills'] });
   };
 
@@ -118,19 +119,19 @@ export function SkillsScreen() {
       <div className="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-sm space-y-4">
         {isLoading ? <div className="text-gray-400">Loading skills...</div> : 
           skills.length === 0 ? <div className="text-gray-500">No skills found in ~/.hermes/skills</div> :
-          skills.map((s: any, i: number) => (
-            <div key={i} className="p-4 bg-gray-950 border border-gray-800 rounded flex justify-between items-center group hover:border-emerald-500/50 transition-colors">
-              <div>
-                <h4 className="text-emerald-400 font-mono text-sm mb-1">{s.name}.md</h4>
-                <p className="text-xs text-gray-500 truncate max-w-lg">{s.content ? s.content.substring(0, 100) : ''}...</p>
-              </div>
-              <div className="flex items-center space-x-4">
-                <button 
-                  onClick={() => toggleSkill(s.id, s.enabled)}
-                  className={`w-10 h-5 rounded-full relative transition-colors ${s.enabled !== false ? 'bg-emerald-500' : 'bg-gray-600'}`}
-                >
-                  <div className={`w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 transition-all ${s.enabled !== false ? 'left-6' : 'left-1'}`}></div>
-                </button>
+          skills.map((s: Skill, i: number) => (
+                <div key={i} className="p-4 bg-gray-950 border border-gray-800 rounded flex justify-between items-center group hover:border-emerald-500/50 transition-colors">
+                  <div>
+                    <h4 className="text-emerald-400 font-mono text-sm mb-1">{s.name}.md</h4>
+                    <p className="text-xs text-gray-500 truncate max-w-lg">{s.content ? s.content.substring(0, 100) : ''}...</p>
+                  </div>
+                  <div className="flex items-center space-x-4">
+                    <button
+                      onClick={() => toggleSkill(String(s.id), s.enabled)}
+                      className={`w-10 h-5 rounded-full relative transition-colors ${s.enabled !== false ? 'bg-emerald-500' : 'bg-gray-600'}`}
+                    >
+                      <div className={`w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 transition-all ${s.enabled !== false ? 'left-6' : 'left-1'}`}></div>
+                    </button>
                 <Bot size={16} className="text-gray-600 group-hover:text-emerald-500 cursor-pointer"/>
               </div>
             </div>

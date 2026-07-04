@@ -1,21 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { Settings, Plus, Eye, RefreshCw } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Plus, Eye, RefreshCw } from 'lucide-react';
 import { vaultApi } from '../../lib/api/vault_api';
 import { useVaultStore } from '../../store/vaultStore';
 import { toast } from 'sonner';
+import type { ApiKey } from '../../types';
 
 export function VaultScreen() {
   const [showAddKey, setShowAddKey] = useState(false);
   const [newKeyForm, setNewKeyForm] = useState({ provider: '', model_name: '', api_key_masked: '', rpm_limit: 60 });
-  const [vaultKeys, setVaultKeys] = useState<any[]>([]);
+  const [vaultKeys, setVaultKeys] = useState<ApiKey[]>([]);
 
   const setApiKeys = useVaultStore(state => state.setApiKeys);
 
   const fetchVault = async () => {
     try {
-      const data = await vaultApi.getKeys();
-      setVaultKeys(data);
-      setApiKeys(data);
+      const data: ApiKey[] = await vaultApi.getKeys();
+      setVaultKeys(data || []);
+      setApiKeys(data || []);
     } catch (err) {
       console.error(err);
     }
@@ -42,7 +43,7 @@ export function VaultScreen() {
   const handleReveal = async (keyId: string) => {
     if (keyId === "None" || keyId === "unknown") return;
     try {
-      const data = await vaultApi.revealKey(keyId);
+      const data: { key?: string } = await vaultApi.revealKey(keyId);
       toast.success(`Secret Key Revealed: ${data.key}`, { duration: 10000 });
     } catch (err) {
       toast.error(`Failed to reveal key: ${err}`);
@@ -52,8 +53,8 @@ export function VaultScreen() {
   const handleRotate = async (keyId: string) => {
     if (keyId === "None" || keyId === "unknown") return;
     try {
-      const data = await vaultApi.rotateKey(keyId);
-      toast.success(data.message);
+      const data: { message?: string } = await vaultApi.rotateKey(keyId);
+      toast.success(data.message || 'Key rotated');
     } catch (err) {
       toast.error(`Failed to rotate key: ${err}`);
     }
@@ -148,7 +149,7 @@ export function VaultScreen() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-800">
-              {keysToDisplay.map((key: any, i: number) => (
+              {keysToDisplay.map((key: ApiKey, i: number) => (
                 <tr key={key.id || i} className="hover:bg-gray-800/30 transition-colors">
                   <td className="px-6 py-4">
                     <p className="font-medium text-gray-200">{key.provider}</p>
@@ -175,15 +176,15 @@ export function VaultScreen() {
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end space-x-2">
-                      <button 
-                        onClick={() => handleReveal(key.key_id)}
+                      <button
+                        onClick={() => key.key_id && handleReveal(key.key_id)}
                         className="text-gray-400 hover:text-blue-400 p-1 transition-colors"
                         title="Reveal Key"
                       >
                         <Eye size={16}/>
                       </button>
-                      <button 
-                        onClick={() => handleRotate(key.key_id)}
+                      <button
+                        onClick={() => key.key_id && handleRotate(key.key_id)}
                         className="text-gray-400 hover:text-amber-400 p-1 transition-colors"
                         title="Rotate Key"
                       >

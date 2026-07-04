@@ -1,19 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Globe, CheckCircle } from 'lucide-react';
 import { tunnelsApi } from '../../lib/api/tunnels_api';
 
+interface Tunnel {
+  id?: string | number;
+  name?: string;
+  url: string;
+  target?: string;
+  status?: string;
+}
+
 export function TunnelsScreen() {
-  const [tunnels, setTunnels] = useState<any[]>([]);
+  const [tunnels, setTunnels] = useState<Tunnel[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     tunnelsApi.getTunnelUrl()
-      .then(res => {
+      .then((res) => {
         if (Array.isArray(res)) {
           setTunnels(res);
-        } else if (res.url) {
+        } else if (res && res.url) {
           setTunnels(prev => [
-            { id: res.id || 1, name: res.name || 'api_tunnel', url: res.url, target: res.target || 'backend', status: res.status || 'Online' },
+            { id: res.id ?? 1, name: res.name || 'api_tunnel', url: res.url, target: res.target || 'backend', status: res.status || 'Online' },
             ...prev
           ]);
         }

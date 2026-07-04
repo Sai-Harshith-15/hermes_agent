@@ -2,15 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Link, Power, PowerOff } from 'lucide-react';
 import { hooksApi } from '../../lib/api/hooks_api';
 
+interface Webhook {
+  id: string;
+  name: string;
+  target_url: string;
+  event_filter?: string;
+  enabled?: boolean;
+}
+
 export function WebhooksScreen() {
-  const [webhooks, setWebhooks] = useState<any[]>([]);
+  const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [newHook, setNewHook] = useState({ name: '', target_url: '', event_filter: '*' });
 
   const fetchWebhooks = async () => {
     try {
-      const data = await hooksApi.getWebhooks();
-      setWebhooks(data);
+      const data: Webhook[] = await hooksApi.getWebhooks();
+      setWebhooks(data || []);
     } catch (err) {
       console.error(err);
     }
@@ -23,7 +31,7 @@ export function WebhooksScreen() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const data = await hooksApi.createWebhook(newHook);
+      const data: { one_time_secret?: string } = await hooksApi.createWebhook(newHook);
       alert(`Created! Your one-time HMAC secret is:\n\n${data.one_time_secret}\n\nPlease save this, you will not see it again.`);
       setShowAdd(false);
       setNewHook({ name: '', target_url: '', event_filter: '*' });

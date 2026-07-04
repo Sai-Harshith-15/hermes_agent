@@ -1,17 +1,18 @@
 import { fetchApi } from './client';
+import type { Session, SessionMessage } from '../../types';
 
 export const sessionsApi = {
-  getSessions: async (limit = 50) => {
-    return fetchApi(`/sessions/?limit=${limit}`);
+  getSessions: async (limit = 50): Promise<Session[]> => {
+    return fetchApi<Session[]>(`/sessions/?limit=${limit}`);
   },
   getSessionDetail: async (sessionId: string) => {
     return fetchApi(`/sessions/${sessionId}`);
   },
-  getMessages: async (sessionId: string, limit = 100) => {
-    return fetchApi(`/sessions/${sessionId}/messages?limit=${limit}`);
+  getMessages: async (sessionId: string, limit = 100): Promise<SessionMessage[]> => {
+    return fetchApi<SessionMessage[]>(`/sessions/${sessionId}/messages?limit=${limit}`);
   },
-  searchSessions: async (query: string) => {
-    return fetchApi(`/sessions/search?q=${encodeURIComponent(query)}`);
+  searchSessions: async (query: string): Promise<Session[]> => {
+    return fetchApi<Session[]>(`/sessions/search?q=${encodeURIComponent(query)}`);
   },
   editMessage: async (sessionId: string, messageId: string, content: string) => {
     return fetchApi(`/sessions/${sessionId}/messages/${messageId}`, {

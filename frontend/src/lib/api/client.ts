@@ -1,6 +1,17 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-export const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/telemetry`;
-export const PTY_WS_URL = import.meta.env.VITE_PTY_WS_URL || `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/pty`;
+
+const resolveWsUrl = (envVar: string | undefined, defaultPath: string) => {
+  const path = envVar || defaultPath;
+  if (path.startsWith('ws://') || path.startsWith('wss://')) {
+    return path;
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${protocol}//${window.location.host}${normalizedPath}`;
+};
+
+export const WS_BASE_URL = resolveWsUrl(import.meta.env.VITE_WS_BASE_URL, '/ws/telemetry');
+export const PTY_WS_URL = resolveWsUrl(import.meta.env.VITE_PTY_WS_URL, '/api/pty');
 
 // ── Core API response shapes ─────────────────────────────────────────────────
 

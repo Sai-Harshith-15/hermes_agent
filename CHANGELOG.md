@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-07-04
+
 ### Added
 - `KNOWN_BUGS.md` — honest defect tracker
 - `CHANGELOG.md` — this file
@@ -25,6 +27,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`
 - New test files: `test_health.py`, `test_usage.py`, `test_rbac.py`
 - `unauth_client` fixture in `conftest.py` for testing 401 responses
+- CI/CD pipeline (`.github/workflows/ci.yml`) — backend lint/type-check/test, frontend lint/type-check/test/build, docker compose build + smoke test, pip-audit + npm audit security scanning
+- Dependabot config (`.github/dependabot.yml`) — weekly updates for pip, npm, docker, github-actions
+- `frontend/src/types/index.ts` — centralized TypeScript interfaces (HostMetrics, AgentLog, Task, Session, ApiKey, etc.)
+- Production nginx hardening — gzip compression, security headers (X-Frame-Options, X-Content-Type-Options, CSP, HSTS, Permissions-Policy), rate limiting (api 30r/s, login 5r/m), 10M body limit
+- Non-root containers — `appuser` in `backend.Dockerfile`, `nginx` user in `frontend.Dockerfile`, `~/.hermes` mounted at `/home/appuser/.hermes`
+- Docker resource limits — 512M/1.0 CPU backend, 128M/0.5 CPU frontend and tunnel
+- Docker healthchecks — backend on `/api/v1/healthz`, frontend on `:80/`, `service_healthy` dependency chain
+- Relative WebSocket URLs (`/ws/telemetry`, `/api/pty`) for tunnel-friendly configuration
+- `tsconfig.app.json` `noUnusedLocals: true` — compile-time guard against dead code
 
 ### Changed
 - `documentation/project_tracking.md` rewritten with honest per-feature status
@@ -38,6 +49,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Alembic migration fully populated with all table definitions
 - `analytics_api.ts` updated to support `since` and `by` parameters
 - Sidebar navigation includes "Token Usage" link
+- `frontend.Dockerfile` uses `npm ci` (deterministic, faster in CI) instead of `npm install`
+- `config.py` `ACCESS_TOKEN_EXPIRE_MINUTES` default is now `1440` (24h, env-configurable)
+- `client.ts` resolves relative WS URLs against `window.location` (tunnel-friendly)
 
 ### Fixed
 - C3: Plugin toggle was a no-op — now reads/writes `manifest.json`
@@ -52,3 +66,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - N3: Empty Alembic migration — now fully populated
 - All 401 auth tests now use `unauth_client` fixture (were broken by global override)
 - Stale test_vault.py and test_ops.py tests updated to match current API
+- A1: WebSocket URLs hardcoded to `localhost:8000` — now relative paths work behind any reverse proxy
+- A2: `ACCESS_TOKEN_EXPIRE_MINUTES` mismatch (30 vs 1440) — now consistent at 1440
+- B1: Frontend started before backend was healthy — now waits on `service_healthy`
+- B3: Bare nginx config — now has gzip, security headers, rate limits
+- B10: Backend container ran as root — now runs as `appuser`
+- B11: Frontend used `npm install` — now uses `npm ci`
+- L1: Dead Zustand stores `sessionStore.ts` and `taskStore.ts` removed
+- L2: 22 unused icon imports removed from `App.tsx`, `ObsidianScreen.tsx`, `SettingsScreen.tsx`
+- L3: 51 `any` types reduced to 7 (remaining are third-party plugin SDK boundaries and test mocks)
+- L5: 14 loose planning `.md` files moved into `docs/planning/`, `docs/research/`, `docs/audit/`
+- L6: `frontend/README.md` Vite boilerplate replaced with project-specific docs
+- L7: `package.json`/`package-lock.json` now copied before `npm ci` for layer caching
+
+[Unreleased]: https://github.com/hermes-agent/hermes_agent/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/hermes-agent/hermes_agent/releases/tag/v1.0.0

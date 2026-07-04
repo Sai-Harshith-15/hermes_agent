@@ -1,25 +1,38 @@
 import React, { useState } from 'react';
 import { Edit3, Save, Plus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { profilesApi } from '../../lib/api/profiles_api';
+import { profilesApi, type ProfileRow } from '../../lib/api/profiles_api';
+
+interface ProfileView extends ProfileRow {
+  agent_name: string;
+  id: string;
+  name: string;
+  profile_name: string;
+  role: string;
+  model_route: string;
+  status: string;
+}
 
 export function ProfilesScreen() {
-  const { data: profilesData = [], isLoading } = useQuery({
+  const { data: profilesData = [], isLoading } = useQuery<ProfileRow[]>({
     queryKey: ['profiles'],
     queryFn: profilesApi.getProfiles
   });
-  
-  const defaultProfiles = profilesData.map((p: any) => ({
+
+  const defaultProfiles: ProfileView[] = profilesData.map((p: ProfileRow) => ({
+    agent_name: p.agent_name,
     id: p.agent_name,
     profile_name: p.agent_name,
+    name: p.agent_name,
     role: 'Agent',
+    capabilities: [],
     model_route: 'Hermes Default',
     status: 'Idle',
     system_prompt: p.system_prompt,
     has_memories: p.has_memories
   }));
-  
-  const [selectedProfile, setSelectedProfile] = useState<any>(defaultProfiles[0]);
+
+  const [selectedProfile, setSelectedProfile] = useState<ProfileView | null>(defaultProfiles[0] || null);
   const [editedConfig, setEditedConfig] = useState('');
   
   const queryClient = useQueryClient();
@@ -41,6 +54,7 @@ export function ProfilesScreen() {
   }, [selectedProfile]);
 
   const handleSave = async () => {
+    if (!selectedProfile) return;
     try {
       await updateConfigMutation.mutateAsync({ agentName: selectedProfile.profile_name, content: `system_prompt: |\n  ` + editedConfig.split('\n').join('\n  ') });
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
@@ -61,7 +75,7 @@ export function ProfilesScreen() {
           <button className="p-1 hover:bg-gray-700 rounded text-gray-400 transition-colors"><Plus size={16}/></button>
         </div>
         <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-2">
-          {defaultProfiles.map((p: any, i: number) => (
+          {defaultProfiles.map((p: ProfileView, i: number) => (
             <div 
               key={p.id || i} 
               onClick={() => setSelectedProfile(p)}

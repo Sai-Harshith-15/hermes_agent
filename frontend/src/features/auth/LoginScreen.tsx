@@ -13,8 +13,8 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
     try {
       await apiLogin(username, password);
       onLogin();
-    } catch (err: any) {
-      setError(err.message || 'Invalid credentials');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid credentials');
     }
   };
 
@@ -24,8 +24,8 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
       await setupAdmin(username, password);
       setIsSetup(false);
       setError('Setup complete. You can now login.');
-    } catch (err: any) {
-      setError(err.message || 'Setup failed');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Setup failed');
     }
   };
 

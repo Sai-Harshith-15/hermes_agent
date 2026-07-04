@@ -4,7 +4,7 @@ export const mcpApi = {
   getServers: async () => {
     return fetchApi('/mcp');
   },
-  addServer: async (mcp: any) => {
+  addServer: async (mcp: import('../../types').MCPServer) => {
     return fetchApi('/mcp', {
       method: 'POST',
       body: JSON.stringify(mcp)
@@ -15,7 +15,7 @@ export const mcpApi = {
       method: 'DELETE'
     });
   },
-  testServer: async (mcp: any) => {
+  testServer: async (mcp: import('../../types').MCPServer) => {
     return fetchApi('/mcp/test', {
       method: 'POST',
       body: JSON.stringify(mcp)

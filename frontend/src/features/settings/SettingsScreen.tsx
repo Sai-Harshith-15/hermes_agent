@@ -1,14 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Terminal, Bot, 
-  Database, Globe, Settings, Search, Plus, 
-  CheckCircle, Edit3, Save, Trash2, Clock,
-  Tv, Link, Shield, ToggleLeft, History
+import React, { useState } from 'react';
+import {
+  Terminal,
+  Database, Search,
+  Save, Trash2, Shield, History
 } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { hermesApi } from '../../lib/api/hermes_api';
-import { controlApi } from '../../lib/api/control_api';
-import { fetchApi, getConfigYaml, updateConfigYaml, getEnv, updateEnv, runOp } from '../../lib/api/client';
+import { fetchApi, getConfigYaml, updateConfigYaml, getEnv, updateEnv } from '../../lib/api/client';
+import type { Checkpoint } from '../../types';
 const Editor = React.lazy(() => import('@monaco-editor/react'));
 
 export function SettingsScreen() {
@@ -18,12 +15,12 @@ export function SettingsScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [opLogs, setOpLogs] = useState('');
   const [isOpModalOpen, setIsOpModalOpen] = useState(false);
-  const [checkpoints, setCheckpoints] = useState<any[]>([]);
+  const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
 
   const fetchCheckpoints = async () => {
     try {
-      const res = await fetchApi('/ops/checkpoints');
-      setCheckpoints(res);
+      const res: Checkpoint[] = await fetchApi<Checkpoint[]>('/ops/checkpoints');
+      setCheckpoints(res || []);
     } catch (e) {
       console.error(e);
     }
@@ -83,8 +80,8 @@ export function SettingsScreen() {
     try {
       await fetchApi(`/ops/checkpoints/${filename}`, { method: 'DELETE' });
       fetchCheckpoints();
-    } catch (e: any) {
-      alert('Failed to delete checkpoint: ' + e.message);
+    } catch (e: unknown) {
+      alert('Failed to delete checkpoint: ' + (e instanceof Error ? e.message : String(e)));
     }
   };
 
@@ -172,17 +169,17 @@ export function SettingsScreen() {
                       <tr key={idx} className="hover:bg-gray-800/30 transition-colors">
                         <td className="px-6 py-4 font-medium text-purple-400 flex items-center">
                           <History size={16} className="mr-2 text-gray-500"/>
-                          {cp.filename}
+                          {cp.filename || cp.label || `#${cp.id}`}
                         </td>
                         <td className="px-6 py-4 font-mono text-xs text-gray-300">
-                          {new Date(cp.created_at * 1000).toLocaleString()}
+                          {cp.created_at ? new Date(cp.created_at).toLocaleString() : '-'}
                         </td>
                         <td className="px-6 py-4 text-xs">
-                          {(cp.size_bytes / 1024 / 1024).toFixed(2)} MB
+                          {cp.size_bytes ? `${(cp.size_bytes / 1024 / 1024).toFixed(2)} MB` : '-'}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button 
-                            onClick={() => deleteCheckpoint(cp.filename)}
+                          <button
+                            onClick={() => cp.filename && deleteCheckpoint(cp.filename)}
                             className="text-gray-500 hover:text-red-400 p-1 rounded hover:bg-gray-800 transition-colors"
                             title="Delete Checkpoint"
                           >

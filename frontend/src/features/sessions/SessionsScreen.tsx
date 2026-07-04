@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Bot, Search, Clock, Cpu, Code2, Pause, Play, Trash2, Send, Edit2, RotateCcw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { sessionsApi } from '../../lib/api/sessions_api';
 import { controlApi } from '../../lib/api/control_api';
 import { toast } from 'sonner';
+import type { Session, SessionMessage } from '../../types';
 
 export function SessionsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -13,20 +14,20 @@ export function SessionsScreen() {
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
   const [editContent, setEditContent] = useState('');
 
-  const { data: liveSessions = [], isLoading } = useQuery({
+  const { data: liveSessions = [], isLoading } = useQuery<Session[]>({
     queryKey: ['sessions', searchQuery],
-    queryFn: () => searchQuery 
+    queryFn: () => searchQuery
       ? sessionsApi.searchSessions(searchQuery)
       : sessionsApi.getSessions(50)
   });
 
-  const { data: messages = [], isLoading: isLoadingMessages } = useQuery({
+  const { data: messages = [], isLoading: isLoadingMessages } = useQuery<SessionMessage[]>({
     queryKey: ['messages', selectedSessionId],
     queryFn: () => sessionsApi.getMessages(selectedSessionId!),
     enabled: !!selectedSessionId
   });
 
-  const activeSession = liveSessions.find((s: any) => s.id === selectedSessionId);
+  const activeSession = liveSessions.find((s: Session) => s.id === selectedSessionId);
   const agentName = activeSession?.profile_name || 'Agent';
 
   const handleAction = async (action: 'pause' | 'resume' | 'kill') => {
@@ -132,10 +133,10 @@ export function SessionsScreen() {
           {liveSessions.length === 0 ? (
             <div className="text-gray-500 text-center py-4 text-sm">No sessions found.</div>
           ) : (
-            liveSessions.map((sess: any) => {
+            liveSessions.map((sess: Session) => {
               const id = sess.id;
               const isActive = selectedSessionId === id;
-              const date = new Date(sess.start_time).toLocaleString();
+              const date = sess.start_time ? new Date(sess.start_time).toLocaleString() : '';
               const isRunning = sess.status === 'running' || sess.status === 'Active';
 
               return (
@@ -208,7 +209,7 @@ export function SessionsScreen() {
               ) : messages.length === 0 ? (
                 <div className="flex justify-center items-center h-full text-gray-500">No messages recorded in this session.</div>
               ) : (
-                messages.map((msg: any, i: number) => {
+                messages.map((msg: SessionMessage, i: number) => {
                   const role = msg.role;
                   const isUser = role === 'user';
                   const isTool = role === 'tool';
@@ -263,9 +264,9 @@ export function SessionsScreen() {
                           <>
                             {msg.content}
                             <div className={`absolute top-2 ${isUser ? 'left-[-80px]' : 'right-[-80px]'} hidden group-hover:flex gap-1`}>
-                              <button onClick={() => { setEditingMessageId(i); setEditContent(msg.content); }} className="p-1.5 bg-gray-800 text-gray-400 hover:text-white rounded" title="Edit Message"><Edit2 size={12} /></button>
+                              <button onClick={() => { setEditingMessageId(i); setEditContent(msg.content || ''); }} className="p-1.5 bg-gray-800 text-gray-400 hover:text-white rounded" title="Edit Message"><Edit2 size={12} /></button>
                               <button onClick={() => handleDeleteMessage(i.toString())} className="p-1.5 bg-gray-800 text-red-400 hover:text-red-300 rounded" title="Delete Message"><Trash2 size={12} /></button>
-                              <button onClick={() => handleRewind(i.toString(), msg.timestamp)} className="p-1.5 bg-gray-800 text-amber-400 hover:text-amber-300 rounded" title="Rewind to Here"><RotateCcw size={12} /></button>
+                              <button onClick={() => handleRewind(i.toString(), msg.timestamp || '')} className="p-1.5 bg-gray-800 text-amber-400 hover:text-amber-300 rounded" title="Rewind to Here"><RotateCcw size={12} /></button>
                             </div>
                           </>
                         )}

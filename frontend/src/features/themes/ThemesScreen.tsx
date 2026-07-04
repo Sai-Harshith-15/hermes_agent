@@ -1,13 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Palette } from 'lucide-react';
 import { fetchApi } from '../../lib/api/client';
+import type { Theme } from '../../types';
+
+interface ThemeRow extends Theme {
+  bg_color?: string;
+  accent?: string;
+}
 
 export function ThemesScreen() {
-  const [themes, setThemes] = useState<any[]>([]);
+  const [themes, setThemes] = useState<ThemeRow[]>([]);
 
   const fetchThemes = async () => {
     try {
-      const data = await fetchApi('/messaging/themes');
+      const data = await fetchApi<ThemeRow[]>('/messaging/themes');
       if (data) setThemes(data);
     } catch (err) {
       console.error(err);
@@ -18,7 +24,7 @@ export function ThemesScreen() {
     fetchThemes();
   }, []);
 
-  const handleApply = (theme: any) => {
+  const handleApply = (theme: ThemeRow) => {
     // Hot-swap theme by injecting CSS variables to the document root
     if (theme.bg_color) {
       document.documentElement.style.setProperty('--bg-color', theme.bg_color);

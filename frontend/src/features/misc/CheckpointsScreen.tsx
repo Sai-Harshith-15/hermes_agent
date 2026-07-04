@@ -1,12 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Database, Trash2, HardDrive } from 'lucide-react';
 import { fetchApi } from '../../lib/api/client';
-
-interface Checkpoint {
-  filename: string;
-  created_at: number;
-  size_bytes: number;
-}
+import type { Checkpoint } from '../../types';
 
 export function CheckpointsScreen() {
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
@@ -16,10 +11,10 @@ export function CheckpointsScreen() {
   const loadCheckpoints = async () => {
     setLoading(true);
     try {
-      const data = await fetchApi('/ops/checkpoints');
-      setCheckpoints(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load checkpoints');
+      const data: Checkpoint[] = await fetchApi<Checkpoint[]>('/ops/checkpoints');
+      setCheckpoints(data || []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load checkpoints');
     } finally {
       setLoading(false);
     }
@@ -34,8 +29,8 @@ export function CheckpointsScreen() {
     try {
       await fetchApi(`/ops/checkpoints/${filename}`, { method: 'DELETE' });
       await loadCheckpoints();
-    } catch (err: any) {
-      alert(`Failed to delete: ${err.message}`);
+    } catch (err: unknown) {
+      alert(`Failed to delete: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 

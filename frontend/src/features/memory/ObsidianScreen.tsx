@@ -1,13 +1,12 @@
 import React, { useState, useEffect, Suspense } from 'react';
-import { 
-  Terminal, Bot, 
-  Database, Globe, Settings, Search, Plus, 
-  CheckCircle, Edit3, Save,
-  Tv, Link, Shield, ToggleLeft
+import {
+  Terminal,
+  Database, Search, Save,
 } from 'lucide-react';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { hermesApi } from '../../lib/api/hermes_api';
+import type { AgentLog } from '../../types';
 const Editor = React.lazy(() => import('@monaco-editor/react'));
 
 export function ObsidianScreen() {
@@ -101,7 +100,7 @@ export function ObsidianScreen() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {memoryLogs.length > 0 ? (
-                memoryLogs.map((log: any, idx: number) => (
+                memoryLogs.map((log: AgentLog & { timestamp?: string; message?: string }, idx: number) => (
                   <div key={idx} className="bg-gray-950 border border-gray-800 p-5 rounded-lg hover:border-gray-600 transition-colors cursor-pointer group">
                     <div className="flex justify-between items-start mb-3">
                       <span className="text-xs font-mono text-purple-400 bg-purple-500/10 px-2 py-1 rounded">#sqlite</span>

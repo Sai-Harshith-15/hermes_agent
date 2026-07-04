@@ -1,10 +1,11 @@
 import { create } from 'zustand';
+import type { ApiKey } from '../types';
 
 interface VaultState {
-  apiKeys: any[];
-  setApiKeys: (keys: any[]) => void;
-  addApiKey: (key: any) => void;
-  updateApiKey: (key: any) => void;
+  apiKeys: ApiKey[];
+  setApiKeys: (keys: ApiKey[]) => void;
+  addApiKey: (key: ApiKey) => void;
+  updateApiKey: (key: ApiKey) => void;
 }
 
 export const useVaultStore = create<VaultState>((set) => ({

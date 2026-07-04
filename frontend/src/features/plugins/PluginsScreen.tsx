@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Terminal, Package, ToggleLeft, ToggleRight, X } from 'lucide-react';
-import { pluginsApi, PluginManifest } from '../../lib/api/plugins_api';
+import { pluginsApi } from '../../lib/api/plugins_api';
+import type { PluginManifest } from '../../lib/api/plugins_api';
 import { WS_BASE_URL } from '../../lib/api/client';
 
 export function PluginsScreen() {

@@ -50,5 +50,12 @@ hermes_state.db
 hermes_monitor.db
 sqlite.db
 
+# Headroom
+.headroom/headroom.db
+.headroom/savings.json
+.headroom/*.log
+
 # Crash dumps
 *.stackdump
+
+.headroom/

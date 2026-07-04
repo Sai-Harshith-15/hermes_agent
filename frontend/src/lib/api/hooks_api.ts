@@ -1,12 +1,28 @@
 import { fetchApi } from './client';
 
+interface Webhook {
+  id: string;
+  name: string;
+  target_url: string;
+  event_filter?: string;
+  enabled?: boolean;
+}
+
+interface ShellHookRow {
+  event: string;
+  command: string;
+  matcher?: string;
+  timeout?: number;
+  enabled?: boolean;
+}
+
 export const hooksApi = {
   // Webhooks
-  getWebhooks: async () => {
-    return fetchApi('/ops/hooks/webhooks');
+  getWebhooks: async (): Promise<Webhook[]> => {
+    return fetchApi<Webhook[]>('/ops/hooks/webhooks');
   },
-  createWebhook: async (data: { name: string; target_url: string; event_filter?: string }) => {
-    return fetchApi('/ops/hooks/webhooks', {
+  createWebhook: async (data: { name: string; target_url: string; event_filter?: string }): Promise<{ one_time_secret?: string }> => {
+    return fetchApi<{ one_time_secret?: string }>('/ops/hooks/webhooks', {
       method: 'POST',
       body: JSON.stringify(data)
     });
@@ -16,8 +32,8 @@ export const hooksApi = {
   },
 
   // Shell Hooks
-  getShellHooks: async () => {
-    return fetchApi('/ops/hooks/shell');
+  getShellHooks: async (): Promise<ShellHookRow[]> => {
+    return fetchApi<ShellHookRow[]>('/ops/hooks/shell');
   },
   createShellHook: async (hook: { event: string; command: string; matcher: string; timeout?: number }) => {
     return fetchApi('/ops/hooks/shell', {

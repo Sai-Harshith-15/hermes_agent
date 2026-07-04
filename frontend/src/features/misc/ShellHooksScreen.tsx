@@ -1,29 +1,23 @@
 import { useState, useEffect } from 'react';
 import { TerminalSquare, ShieldAlert, Plus, Trash2 } from 'lucide-react';
 import { hooksApi } from '../../lib/api/hooks_api';
-
-interface ShellHook {
-  event: string;
-  command: string;
-  matcher: string;
-  timeout: number;
-}
+import type { ShellHook } from '../../types';
 
 export function ShellHooksScreen() {
   const [hooks, setHooks] = useState<ShellHook[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   const [consentGranted, setConsentGranted] = useState(false);
-  const [newHook, setNewHook] = useState<ShellHook>({ event: '', command: '', matcher: '', timeout: 30 });
+  const [newHook, setNewHook] = useState<ShellHook>({ id: '', event: '', command: '' });
 
   const loadHooks = async () => {
     setLoading(true);
     try {
       const data = await hooksApi.getShellHooks();
-      setHooks(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load shell hooks');
+      setHooks(data || []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load shell hooks');
     } finally {
       setLoading(false);
     }
@@ -38,8 +32,8 @@ export function ShellHooksScreen() {
     try {
       await hooksApi.deleteShellHook(event);
       await loadHooks();
-    } catch (err: any) {
-      alert(`Failed to delete: ${err.message}`);
+    } catch (err: unknown) {
+      alert(`Failed to delete: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -54,8 +48,8 @@ export function ShellHooksScreen() {
       setNewHook({ event: '', command: '', matcher: '', timeout: 30 });
       setConsentGranted(false);
       await loadHooks();
-    } catch (err: any) {
-      alert(`Failed to add hook: ${err.message}`);
+    } catch (err: unknown) {
+      alert(`Failed to add hook: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 

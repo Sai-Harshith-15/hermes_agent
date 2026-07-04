@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { ToggleLeft } from 'lucide-react';
 import { controlApi } from '../../lib/api/control_api';
 import { fetchApi } from '../../lib/api/client';
+import type { SessionMessage } from '../../types';
 
 export function ChatScreen() {
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<SessionMessage[]>([]);
   const [input, setInput] = useState('');
 
   useEffect(() => {
@@ -19,9 +20,9 @@ export function ChatScreen() {
       })
       .then(history => {
         if (history && history.length > 0) {
-          setMessages(prev => [...prev, ...history.map((m: any) => ({
+          setMessages(prev => [...prev, ...history.map((m: SessionMessage & { message?: string }) => ({
             role: m.role || 'user',
-            content: m.content || m.message
+            content: m.content || m.message || ''
           }))]);
         }
       })

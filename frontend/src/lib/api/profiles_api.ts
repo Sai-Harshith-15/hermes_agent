@@ -1,8 +1,14 @@
 import { fetchApi } from './client';
 
+export interface ProfileRow {
+  agent_name: string;
+  system_prompt?: string;
+  has_memories?: boolean;
+}
+
 export const profilesApi = {
-  getProfiles: async () => {
-    return fetchApi('/profiles/');
+  getProfiles: async (): Promise<ProfileRow[]> => {
+    return fetchApi<ProfileRow[]>('/profiles/');
   },
   updateProfile: async (agentName: string, content: string) => {
     return fetchApi(`/profiles/${encodeURIComponent(agentName)}/config`, {

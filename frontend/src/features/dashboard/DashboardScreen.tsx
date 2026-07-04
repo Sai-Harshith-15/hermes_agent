@@ -1,9 +1,11 @@
 import { Activity, Server, HardDrive, Cpu, AlertTriangle, Bot, Clock, Play, Square } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { hermesApi } from '../../lib/api/hermes_api';
+import type { DashboardTask, HostMetrics } from '../../types';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -21,13 +23,14 @@ const itemVariants = {
 export function DashboardScreen() {
   const { hostMetrics, logs } = useSettingsStore();
   const { apiKeys } = useVaultStore();
+  const metrics: HostMetrics = hostMetrics || {};
 
-  const { data: tasks = [] } = useQuery({
+  const { data: tasks = [] } = useQuery<DashboardTask[]>({
     queryKey: ['dashboardTasks'],
     queryFn: hermesApi.getTasks,
   });
 
-  const activeJobs = tasks.filter((t: any) => t.status !== 'Done').slice(0, 3);
+  const activeJobs = tasks.filter((t: DashboardTask) => t.status !== 'Done').slice(0, 3);
 
   const alerts = logs
     .filter(log => log.log_level === 'WARNING' || log.log_level === 'ERROR')
@@ -48,9 +51,9 @@ export function DashboardScreen() {
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatCard title="Oracle A1 CPU" value={`${hostMetrics.cpu_usage || 0}%`} icon={Cpu} subtext={hostMetrics.daemon_status || "Offline"} color="text-emerald-400" bgColor="bg-emerald-500/10" glow="shadow-emerald-500/5" />
-        <StatCard title="Memory (RAM)" value={`${hostMetrics.ram_used || 0} / ${hostMetrics.ram_total || 24}`} unit="GB" icon={Server} subtext="System RAM" color="text-indigo-400" bgColor="bg-indigo-500/10" glow="shadow-indigo-500/5" />
-        <StatCard title="Block Storage" value={`${hostMetrics.storage_used || 0} / ${hostMetrics.storage_total || 200}`} unit="GB" icon={HardDrive} subtext="SQLite & Models" color="text-amber-400" bgColor="bg-amber-500/10" glow="shadow-amber-500/5" />
+        <StatCard title="Oracle A1 CPU" value={`${metrics.cpu_usage || 0}%`} icon={Cpu} subtext={metrics.daemon_status || "Offline"} color="text-emerald-400" bgColor="bg-emerald-500/10" glow="shadow-emerald-500/5" />
+        <StatCard title="Memory (RAM)" value={`${metrics.ram_used || 0} / ${metrics.ram_total || 24}`} unit="GB" icon={Server} subtext="System RAM" color="text-indigo-400" bgColor="bg-indigo-500/10" glow="shadow-indigo-500/5" />
+        <StatCard title="Block Storage" value={`${metrics.storage_used || 0} / ${metrics.storage_total || 200}`} unit="GB" icon={HardDrive} subtext="SQLite & Models" color="text-amber-400" bgColor="bg-amber-500/10" glow="shadow-amber-500/5" />
         <StatCard title="Active API Keys" value={`${activeKeysCount}`} icon={Bot} subtext={`${apiKeys.length} keys in rotation`} color="text-cyan-400" bgColor="bg-cyan-500/10" glow="shadow-cyan-500/5" />
       </div>
 
@@ -63,7 +66,7 @@ export function DashboardScreen() {
             </h3>
             <div className="space-y-3">
               {activeJobs.length > 0 ? (
-                activeJobs.map((job: any, i: number) => (
+                activeJobs.map((job: DashboardTask, i: number) => (
                   <JobRow 
                     key={i} 
                     name={job.title} 
@@ -107,7 +110,7 @@ interface StatCardProps {
   value: string;
   unit?: string;
   subtext: string;
-  icon: any;
+  icon: LucideIcon;
   color: string;
   bgColor: string;
   glow: string;

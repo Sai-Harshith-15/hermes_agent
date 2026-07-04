@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Plus, TerminalSquare } from 'lucide-react';
-import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { kanbanApi } from '../../lib/api/kanban_api';
 import { fetchApi } from '../../lib/api/client';
+import type { Task } from '../../types';
 
 export function KanbanScreen() {
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadTasks = async () => {
     try {
-      const data = await kanbanApi.getTasks();
+      const data: Task[] = await kanbanApi.getTasks();
       setTasks(data || []);
     } catch (e) {
       console.error(e);
@@ -23,19 +24,19 @@ export function KanbanScreen() {
     loadTasks();
   }, []);
 
-  const getTasksByStatus = (status: string) => tasks.filter((t: any) => (t.status || 'todo').toLowerCase() === status);
+  const getTasksByStatus = (status: string) => tasks.filter((t: Task) => (t.status || 'todo').toLowerCase() === status);
 
-  const onDragEnd = async (result: any) => {
+  const onDragEnd = async (result: DropResult) => {
     if (!result.destination) return;
     const { source, destination, draggableId } = result;
     if (source.droppableId === destination.droppableId) return;
 
     // Optimistic UI update
     const newStatus = destination.droppableId;
-    setTasks(prev => prev.map(t => t.id === draggableId ? { ...t, status: newStatus } : t));
+    setTasks(prev => prev.map(t => String(t.id) === draggableId ? { ...t, status: newStatus } : t));
 
     // Persist
-    const task = tasks.find(t => t.id === draggableId);
+    const task = tasks.find(t => String(t.id) === draggableId);
     if (task) {
       try {
         await kanbanApi.updateTaskStatus(task.id, newStatus);
@@ -68,7 +69,7 @@ export function KanbanScreen() {
     }
   };
 
-  const Column = ({ title, status, tasksInCol, borderColor }: { title: string, status: string, tasksInCol: any[], borderColor: string }) => (
+  const Column = ({ title, status, tasksInCol, borderColor }: { title: string, status: string, tasksInCol: Task[], borderColor: string }) => (
     <div className="flex-1 bg-gray-900/50 rounded-lg border border-gray-800 flex flex-col h-[70vh] min-w-[280px]">
       <div className={`p-3 border-t-4 ${borderColor} bg-gray-900 rounded-t-lg font-semibold text-gray-200 text-sm flex justify-between items-center`}>
         <span>{title}</span>
@@ -77,8 +78,8 @@ export function KanbanScreen() {
       <Droppable droppableId={status}>
         {(provided) => (
           <div ref={provided.innerRef} {...provided.droppableProps} className="flex-1 p-3 overflow-y-auto space-y-3 custom-scrollbar">
-            {tasksInCol.map((task: any, index: number) => (
-              <Draggable key={task.id} draggableId={task.id} index={index}>
+            {tasksInCol.map((task: Task, index: number) => (
+              <Draggable key={String(task.id)} draggableId={String(task.id)} index={index}>
                 {(provided) => (
                   <div
                     ref={provided.innerRef}

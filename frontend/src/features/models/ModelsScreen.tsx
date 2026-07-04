@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { fetchApi } from '../../lib/api/client';
+import type { ApiKey } from '../../types';
 
 export function ModelsScreen() {
-  const [models, setModels] = useState<any[]>([]);
+  const [models, setModels] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchApi('/vault')
+    fetchApi<ApiKey[]>('/vault')
       .then(res => setModels(res || []))
       .catch(console.error)
       .finally(() => setLoading(false));

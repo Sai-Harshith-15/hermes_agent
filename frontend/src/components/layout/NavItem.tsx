@@ -1,9 +1,9 @@
-import React from 'react';
 import { motion } from 'framer-motion';
+import type { LucideIcon } from 'lucide-react';
 
 export interface NavItemProps {
   id: string;
-  icon: any;
+  icon: LucideIcon;
   label: string;
   current: string;
   set: (id: string) => void;

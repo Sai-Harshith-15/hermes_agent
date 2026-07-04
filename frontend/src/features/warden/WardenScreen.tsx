@@ -2,10 +2,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { wardenApi } from '../../lib/api/warden_api';
 import { ShieldAlert, Activity, CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react';
+import type { WardenEvent } from '../../types';
 
 export function WardenScreen() {
   const queryClient = useQueryClient();
-  const { data: events = [], isLoading } = useQuery({
+  const { data: events = [], isLoading } = useQuery<WardenEvent[]>({
     queryKey: ['wardenEvents'],
     queryFn: wardenApi.getEvents,
     refetchInterval: 10000,
@@ -26,7 +27,7 @@ export function WardenScreen() {
   });
 
   const healMutation = useMutation({
-    mutationFn: ({ eventId, action }: { eventId: number; action: string }) => wardenApi.heal(eventId, action),
+    mutationFn: ({ eventId, action }: { eventId: string | number; action: string }) => wardenApi.heal(eventId, action),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['wardenEvents'] });
     }
@@ -79,7 +80,7 @@ export function WardenScreen() {
             ) : events.length === 0 ? (
               <tr><td colSpan={5} className="px-6 py-4 text-center">No anomalies detected. System healthy.</td></tr>
             ) : (
-              events.map((event: any) => (
+              events.map((event: WardenEvent) => (
                 <tr key={event.id} className="hover:bg-gray-800/30 transition-colors">
                   <td className="px-6 py-4 font-mono text-xs">{new Date(event.timestamp).toLocaleString()}</td>
                   <td className="px-6 py-4">
@@ -95,7 +96,7 @@ export function WardenScreen() {
                       <div className="flex items-center space-x-2">
                         <span>{event.action_taken}</span>
                         <button
-                          onClick={() => healMutation.mutate({ eventId: event.id, action: event.action_taken })}
+                          onClick={() => healMutation.mutate({ eventId: event.id, action: event.action_taken || '' })}
                           disabled={healMutation.isPending}
                           className="bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-1 rounded text-xs font-bold transition-colors"
                         >

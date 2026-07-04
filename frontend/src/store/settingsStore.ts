@@ -1,17 +1,18 @@
 import { create } from 'zustand';
+import type { HostMetrics, AgentLog } from '../types';
 
 interface SettingsState {
-  hostMetrics: any;
-  logs: any[];
+  hostMetrics: HostMetrics | null;
+  logs: AgentLog[];
   wsConnected: boolean;
-  setHostMetrics: (metrics: any) => void;
-  setLogs: (logs: any[]) => void;
-  addLog: (log: any) => void;
+  setHostMetrics: (metrics: HostMetrics) => void;
+  setLogs: (logs: AgentLog[]) => void;
+  addLog: (log: AgentLog) => void;
   setWsConnected: (connected: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
-  hostMetrics: {},
+  hostMetrics: null,
   logs: [],
   wsConnected: false,
   setHostMetrics: (metrics) => set({ hostMetrics: metrics }),

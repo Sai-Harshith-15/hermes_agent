@@ -1,11 +1,12 @@
 import { fetchApi } from './client';
+import type { Skill } from '../../types';
 
 export const skillsApi = {
-  getSkills: async () => {
-    return fetchApi('/skills/');
+  getSkills: async (): Promise<Skill[]> => {
+    return fetchApi<Skill[]>('/skills/');
   },
-  getCuratorStatus: async () => {
-    return fetchApi('/skills/curator');
+  getCuratorStatus: async (): Promise<{ status: string }> => {
+    return fetchApi<{ status: string }>('/skills/curator');
   },
   toggleCurator: async (action: 'pause' | 'resume') => {
     return fetchApi(`/skills/curator/toggle?action=${action}`, { method: 'POST' });
