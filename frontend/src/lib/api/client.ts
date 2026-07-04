@@ -1,6 +1,6 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
-const resolveWsUrl = (envVar: string | undefined, defaultPath: string) => {
+export const resolveWsUrl = (envVar: string | undefined, defaultPath: string) => {
   const path = envVar || defaultPath;
   if (path.startsWith('ws://') || path.startsWith('wss://')) {
     return path;

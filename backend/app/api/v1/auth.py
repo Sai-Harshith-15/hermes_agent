@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from datetime import timedelta
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel import select
 from app.db.database import get_db
@@ -10,6 +11,7 @@ from sqlalchemy import func
 from app.api.deps import get_current_user
 from fastapi import Request
 from app.core.limiter import limiter
+from app.core.config import settings
 
 router = APIRouter()
 
@@ -46,7 +48,10 @@ async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    access_token = create_access_token(data={"sub": user.username})
+    access_token = create_access_token(
+        data={"sub": user.username},
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
     return {"access_token": access_token, "token_type": "bearer"}
 
 @router.get("/me")

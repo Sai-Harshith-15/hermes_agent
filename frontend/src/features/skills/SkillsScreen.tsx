@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { skillsApi } from '../../lib/api/skills_api';
+import { resolveWsUrl } from '../../lib/api/client';
 import type { Skill } from '../../types';
 
 export function SkillsScreen() {
@@ -32,9 +33,8 @@ export function SkillsScreen() {
     
     // Listen to WebSocket logs
     const token = localStorage.getItem('token') || '';
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = import.meta.env.VITE_API_BASE_URL ? new URL(import.meta.env.VITE_API_BASE_URL).host : window.location.host;
-    const ws = new WebSocket(`${wsProtocol}//${host}/ws/telemetry`);
+    const wsUrl = resolveWsUrl(import.meta.env.VITE_WS_BASE_URL, '/ws/telemetry');
+    const ws = new WebSocket(wsUrl);
     
     ws.onopen = () => {
       if (token) ws.send(JSON.stringify({ token }));
